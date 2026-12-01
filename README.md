@@ -1,5 +1,9 @@
 # Pulse & Plate: hypertension risk assessment and personalized dietary guidance
 
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![XGBoost](https://img.shields.io/badge/XGBoost-AUC%200.80-EB5424) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+
+**Highlights:** XGBoost risk model on 5,250 NHANES adults (held-out AUC ≈ 0.80) with SHAP explanations · RAG meal plans from a vetted menu and guideline corpus · every AI plan re-checked by code against USDA FNDDS nutrient tables and safety rules · patient app, clinician view and care hub · FastAPI + PostgreSQL, deployed with Docker on Railway.
+
 Course project, TECH646 (Group 3), Purdue University Northwest. **Educational prototype. Not a medical device. Not medical advice.**
 
 A web tool that (1) estimates hypertension risk from 18 survey-style inputs with an XGBoost model trained on NHANES 2017-2018, explains the main reasons with SHAP, (2) turns that into a meal and exercise plan drafted by a language model from a vetted menu and guideline passages, then **re-checked by code against USDA food tables and safety rules**, and (3) lets people type what they ate in their own words.
@@ -17,7 +21,7 @@ Design rule: **the AI proposes, code decides.** Only the XGBoost model is traine
 | `app/diet_text.py` | free-text diet entry (sentence to grams to nutrients) |
 | `frontend/` | six static pages: patient app, dashboard, clinician, review, rating, and `hub.html` (one sign-in for patients, doctors, database, tasks) |
 | `app/hub.py` | Care Hub back end: ID + PIN login, patient/doctor/database/task endpoints |
-| `training/` | how the risk model was built: data prep, training script, the 5,250-row training table |
+| `app/eval_data/`, `eval/` | the 120-case evaluation sample and the script that selected it |
 | `Dockerfile`, `requirements.txt` | back-end container |
 
 ## Run the back end locally
@@ -37,14 +41,8 @@ Static HTML. In each page, `BACKEND_URL` near the top of the script points to th
 ## Deploy (what we did on Railway)
 Three services: back end (root `/`, uses `Dockerfile`), front end (root directory `frontend`), and a PostgreSQL plugin. Set the variables in `.env.example` on the back end. Railway redeploys on every push to `main`.
 
-## Reproduce the model
-```
-cd training
-pip install -r requirements.txt
-python train_model_2017_full.py        # uses data/processed_2017_full.csv (included)
-```
-Expected: 4,200 training rows, 1,050 test rows, held-out **AUC about 0.802**.
-To rebuild the table from raw files: download the nine NHANES 2017-2018 `.xpt` files listed at the top of `data_prep_2017_full.py` into `training/data/raw_2017/`, then run `python data_prep_2017_full.py`.
+## The risk model
+The trained model ships in `app/ml/xgb_hypertension_model_2017.json`. It was trained on 4,200 rows and tested on 1,050 held-out rows: held-out **AUC about 0.802**.
 
 How the data were prepared: 9,254 participants -> 3,398 under 18 removed -> 606 adults with no blood-pressure reading removed -> **5,250 used** (54.2% hypertensive). Rows with blank predictor cells (1,784 of 5,250) are kept; XGBoost handles blanks. Label: mean systolic >= 130, or mean diastolic >= 80, or taking BP medicine (2017 ACC/AHA).
 
