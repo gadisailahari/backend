@@ -8,6 +8,7 @@ sys.path.insert(0, str(RAG_DIR))
 import safety, checker, pipeline
 from retriever import Retriever
 from llm import groq_llm
+import llm
 from app import database, plan_db
 router = APIRouter()
 LLM_FN = groq_llm
@@ -72,8 +73,8 @@ def plan_status():
     try:
         r = get_retriever()
     except Exception as e:
-        return {'retriever': f'error: {type(e).__name__}', 'llm_key_present': bool(os.environ.get('GROQ_API_KEY'))}
-    return {'retriever': r.mode, 'passages': len(r.docs), 'llm_key_present': bool(os.environ.get('GROQ_API_KEY')), 'model': os.environ.get('LLM_MODEL', 'openai/gpt-oss-120b'), 'prompt_version': pipeline.PROMPT_VERSION, 'provider': 'Groq chat-completions API'}
+        return {'retriever': f'error: {type(e).__name__}', 'llm_key_present': bool(os.environ.get('GROQ_API_KEY') or os.environ.get('ANTHROPIC_API_KEY'))}
+    return {'retriever': r.mode, 'passages': len(r.docs), 'llm_key_present': bool(os.environ.get('ANTHROPIC_API_KEY') if llm.PROVIDER == 'anthropic' else os.environ.get('GROQ_API_KEY')), 'model': os.environ.get('LLM_MODEL', 'openai/gpt-oss-120b'), 'prompt_version': pipeline.PROMPT_VERSION, 'provider': 'Anthropic Messages API' if llm.PROVIDER == 'anthropic' else 'Groq chat-completions API'}
 
 @router.post('/plan')
 def make_plan(req: PlanRequest):
